@@ -38,12 +38,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
 import com.pcassemble.app.PcAssembleApp
+import com.pcassemble.app.ui.components.AppAsyncImage
 import com.pcassemble.app.data.ConfigOut
 import com.pcassemble.app.ui.nav.Routes
 import com.pcassemble.app.ui.viewmodel.ConfigDetailViewModel
@@ -93,14 +92,13 @@ fun ConfigDetailScreen(navController: NavHostController, configId: Int) {
                 item {
                     Column {
                         if (cfg.image != null) {
-                            AsyncImage(
+                            AppAsyncImage(
                                 model = repo.imageUrl(cfg.image),
                                 contentDescription = cfg.name,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(4f / 3f)
                                     .clip(RoundedCornerShape(12.dp)),
-                                contentScale = ContentScale.Crop,
                             )
                             Spacer(Modifier.height(12.dp))
                         }
@@ -128,13 +126,12 @@ fun ConfigDetailScreen(navController: NavHostController, configId: Int) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (part.part_image != null) {
-                            AsyncImage(
+                            AppAsyncImage(
                                 model = repo.imageUrl(part.part_image),
                                 contentDescription = part.part_name,
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(RoundedCornerShape(8.dp)),
-                                contentScale = ContentScale.Crop,
                             )
                             Spacer(Modifier.width(10.dp))
                         }

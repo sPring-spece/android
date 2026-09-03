@@ -1,5 +1,6 @@
 package com.pcassemble.app.util
 
+import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,8 +39,20 @@ fun levelLabel(level: String): String = when (level) {
     else -> level
 }
 
+/** 价位段 → 展示色（LevelTag 用） */
+fun levelColor(level: String): Color = when (level) {
+    "entry" -> Color(0xFF78909C)
+    "mainstream" -> Color(0xFF00897B)
+    "high" -> Color(0xFF1565C0)
+    "flagship" -> Color(0xFFE65100)
+    else -> Color(0xFF78909C)
+}
+
 /** 金额格式化：1234.5 -> 1,234.50 元 */
 fun money(price: Double): String = String.format("¥%,.2f", price)
+
+/** 功耗展示：0（查不到）显示 "—"，否则 "123W" */
+fun powerLabel(watts: Int): String = if (watts > 0) "${watts}W" else "—"
 
 /** 从 specs(JsonObject) 安全取值：支持字符串与数组（DDR4/DDR5 合并展示） */
 fun specValue(specs: JsonObject?, key: String): String? {

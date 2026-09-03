@@ -38,6 +38,7 @@ data class PartOut(
     val image: String? = null,
     val power_consumption: Int = 0,
     val specs: JsonObject? = null,
+    val specs_full: JsonObject? = null,
     val sales: Int = 0,
 ) {
     fun specText(key: String): String? = specs?.get(key)?.jsonPrimitive?.contentOrNull
@@ -110,11 +111,23 @@ data class ConfigShareRequest(
 )
 
 @Serializable
+data class RecommendNote(
+    val part_type: String,
+    val name: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
 data class RecommendResponse(
     val parts: List<ValidatePartIn> = emptyList(),
     val total_price: Double = 0.0,
     val total_power: Int = 0,
     val issues: List<IssueOut> = emptyList(),
+    // ---- 用途感知智能推荐（可选） ----
+    val use: String? = null,
+    val use_label: String? = null,
+    val note: String? = null,
+    val per_part: List<RecommendNote>? = null,
 )
 
 // ---------- 订单 ----------

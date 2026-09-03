@@ -35,6 +35,15 @@ class Repository(
     private val _sessionReady = MutableStateFlow(false)
     val sessionReady: StateFlow<Boolean> = _sessionReady.asStateFlow()
 
+    /** token 失效（携带 token 请求返回 401）时清除登录态，MainScreen 监听到 token 变 null 自动跳登录 */
+    private val unauthorizedHandler: () -> Unit = {
+        if (_token.value != null) {
+            _token.value = null
+            _currentUser.value = null
+            appScope.launch { authStore.clearToken() }
+        }
+    }
+
     /** App 启动时从本地恢复登录态 */
     suspend fun restoreSession() {
         try {
@@ -62,7 +71,7 @@ class Repository(
         if (saved != null && saved.isNotBlank()) {
             currentBaseUrl = saved
             _serverUrl.value = saved
-            api = Network.createApi(baseUrl = saved) { authStore.cachedToken() }
+            api = Network.createApi(baseUrl = saved, tokenProvider = { authStore.cachedToken() }, onUnauthorized = unauthorizedHandler)
         } else {
             _serverUrl.value = Network.currentBaseUrl()
         }
@@ -72,7 +81,7 @@ class Repository(
     fun reconfigureServer(url: String) {
         val normalized = Network.normalizeBaseUrl(url)
         currentBaseUrl = normalized
-        api = Network.createApi(baseUrl = normalized) { authStore.cachedToken() }
+        api = Network.createApi(baseUrl = normalized, tokenProvider = { authStore.cachedToken() }, onUnauthorized = unauthorizedHandler)
         _serverUrl.value = normalized
         appScope.launch { authStore.saveServerUrl(normalized) }
     }
@@ -118,8 +127,14 @@ class Repository(
         api.parts(type = type, keyword = keyword).items
 
     /** 分页查询配件（含 total），DIY 页面按类型拉全量用 */
-    suspend fun partsPage(type: String?, page: Int, pageSize: Int): PartListOut =
-        api.parts(type = type, keyword = null, page = page, pageSize = pageSize)
+    suspend fun partsPage(type: String?, page: Int, pageSize: Int, brand: String? = null): PartListOut =
+        api.parts(type = type, keyword = null, brand = brand, page = page, pageSize = pageSize)
+
+    /** 某类型的单个配件（含完整参数 specs_full） */
+    suspend fun part(id: Int): PartOut = api.part(id)
+
+    /** 某类型配件的品牌列表（DIY 品牌筛选用） */
+    suspend fun partBrands(type: String): List<String> = api.partBrands(type)
 
     suspend fun configs(scope: String = "official", level: String? = null): List<ConfigOut> =
         api.configs(scope = scope, level = level).items
@@ -129,7 +144,7 @@ class Repository(
     suspend fun validate(parts: List<ValidatePartIn>): ValidateResponse =
         api.validate(ValidateRequest(parts))
 
-    suspend fun recommend(budget: Double): RecommendResponse = api.recommend(budget)
+    suspend fun recommend(budget: Double, use: String = "default"): RecommendResponse = api.recommend(budget, use)
 
     suspend fun shareConfig(name: String, level: String, description: String?, parts: List<ValidatePartIn>): ConfigOut =
         api.shareConfig(ConfigShareRequest(name, level, description, parts))

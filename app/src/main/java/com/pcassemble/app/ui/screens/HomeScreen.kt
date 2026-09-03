@@ -1,9 +1,11 @@
 package com.pcassemble.app.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Card
@@ -28,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,17 +36,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
 import com.pcassemble.app.PcAssembleApp
 import com.pcassemble.app.data.ConfigOut
+import com.pcassemble.app.ui.components.AppAsyncImage
+import com.pcassemble.app.ui.components.EmptyState
+import com.pcassemble.app.ui.components.LevelTag
+import com.pcassemble.app.ui.components.NavEntryCard
+import com.pcassemble.app.ui.components.SectionTitle
 import com.pcassemble.app.ui.nav.Routes
+import com.pcassemble.app.ui.theme.BrandBlue
+import com.pcassemble.app.ui.theme.BrandTeal
 import com.pcassemble.app.ui.viewmodel.HomeViewModel
 import com.pcassemble.app.ui.viewmodel.appViewModel
-import com.pcassemble.app.util.levelLabel
 import com.pcassemble.app.util.money
 
 private val LEVELS = listOf(null, "entry", "mainstream", "high", "flagship")
@@ -61,88 +69,84 @@ fun HomeScreen(navController: NavHostController, modifier: Modifier = Modifier) 
     val selectedLevel by vm.selectedLevel.collectAsState()
     val loading by vm.loading.collectAsState()
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("装机助手") }) },
-        modifier = modifier,
-    ) { padding ->
+    Scaffold(modifier = modifier) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            // 预算配机入口
+            // 品牌渐变头部
             item {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { navController.navigate(Routes.RECOMMEND) },
+                        .background(
+                            Brush.linearGradient(listOf(Color(0xFF0A2B54), Color(0xFF1565C0), Color(0xFF00B0FF))),
+                        ),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.AutoAwesome, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("预算智能配机", style = MaterialTheme.typography.titleMedium)
-                            Text("输入预算，自动生成兼容配置单", style = MaterialTheme.typography.bodySmall)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
+                        Text("PC 装机助手", style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Text("真实硬件 · 智能选配 · 一站式装机", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
                     }
                 }
             }
 
-            // DIY 装机入口
+            // 功能入口（两个并排大卡）
             item {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { navController.navigate(Routes.BUILDER) },
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.Build, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("DIY 组装", style = MaterialTheme.typography.titleMedium)
-                            Text("从零开始挑选配件，实时兼容性校验", style = MaterialTheme.typography.bodySmall)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
-                    }
+                    NavEntryCard(
+                        icon = Icons.Filled.Build,
+                        title = "DIY 组装",
+                        subtitle = "从零挑配件",
+                        iconTint = Color(0xFFFFFFFF),
+                        background = listOf(Color(0xFF00897B), Color(0xFF00695C)),
+                        onClick = { navController.navigate(Routes.BUILDER) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    NavEntryCard(
+                        icon = Icons.Filled.AutoAwesome,
+                        title = "预算配机",
+                        subtitle = "报价自动生成",
+                        iconTint = Color(0xFFFFFFFF),
+                        background = listOf(Color(0xFF1565C0), Color(0xFF0D47A1)),
+                        onClick = { navController.navigate(Routes.RECOMMEND) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
 
-            // 价位段筛选
+            // 方案列表标题 + 价位筛选
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val labels = mapOf<String?, String>(null to "全部", "entry" to "入门", "mainstream" to "主流", "high" to "高端", "flagship" to "发烧")
-                    LEVELS.forEach { level ->
-                        FilterChip(
-                            selected = selectedLevel == level,
-                            onClick = { vm.selectLevel(level) },
-                            label = { Text(labels[level] ?: level ?: "") },
-                        )
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    SectionTitle("装机方案")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val labels = mapOf<String?, String>(null to "全部", "entry" to "入门", "mainstream" to "主流", "high" to "高端", "flagship" to "发烧")
+                        LEVELS.forEach { level ->
+                            FilterChip(
+                                selected = selectedLevel == level,
+                                onClick = { vm.selectLevel(level) },
+                                label = { Text(labels[level] ?: level ?: "") },
+                            )
+                        }
                     }
                 }
             }
 
-            if (loading) {
+            if (loading && configs.isEmpty()) {
                 item {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
                 }
+            } else if (configs.isEmpty()) {
+                item { EmptyState("暂无方案", "换个价位段试试") }
             }
+
             items(configs, key = { it.id }) { config ->
                 ConfigCard(config = config, onClick = { navController.navigate(Routes.config(config.id)) })
             }
@@ -150,39 +154,61 @@ fun HomeScreen(navController: NavHostController, modifier: Modifier = Modifier) 
     }
 }
 
+/** 方案卡片：大幅图片 + 底部渐变覆盖信息层，简洁高级 */
 @Composable
 fun ConfigCard(config: ConfigOut, onClick: () -> Unit) {
     val context = LocalContext.current
     val repo = (context.applicationContext as PcAssembleApp).repository
-    Card(modifier = Modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)) {
-        Column {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Box {
             if (config.image != null) {
-                AsyncImage(
+                AppAsyncImage(
                     model = repo.imageUrl(config.image),
                     contentDescription = config.name,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(4f / 3f)
-                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
-                    contentScale = ContentScale.Crop,
+                        .aspectRatio(16f / 9f)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
-            }
-            Column(Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(config.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Text(levelLabel(config.level), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .background(Brush.linearGradient(listOf(BrandBlue, BrandTeal))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(config.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(16.dp))
                 }
-                Spacer(Modifier.height(4.dp))
-                config.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                Spacer(Modifier.height(8.dp))
-                Row {
-                    Text(money(config.price), style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.weight(1f))
-                    Text("${config.parts.size} 件配件 · 销量 ${config.sales}", style = MaterialTheme.typography.bodySmall)
+            }
+
+            // 底部渐变信息层
+            Column {
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Column {
+                        Text(config.name, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(money(config.price), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFFFFC107))
+                            Spacer(Modifier.width(8.dp))
+                            LevelTag(config.level)
+                            Spacer(Modifier.weight(1f))
+                            Text("${config.parts.size} 件 · 销量 ${config.sales}", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
+                        }
+                    }
                 }
             }
         }

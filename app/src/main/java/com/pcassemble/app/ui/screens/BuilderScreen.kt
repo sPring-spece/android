@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,23 +52,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
 import com.pcassemble.app.PcAssembleApp
 import com.pcassemble.app.data.IssueOut
 import com.pcassemble.app.data.PartOut
 import com.pcassemble.app.data.ValidatePartIn
+import com.pcassemble.app.ui.components.AppAsyncImage
+import com.pcassemble.app.ui.components.EmptyState
 import com.pcassemble.app.ui.nav.Routes
 import com.pcassemble.app.ui.viewmodel.BuilderViewModel
 import com.pcassemble.app.ui.viewmodel.appViewModel
 import com.pcassemble.app.util.money
 import com.pcassemble.app.util.partSpecSummary
 import com.pcassemble.app.util.partTypeLabel
+import com.pcassemble.app.util.powerLabel
 
 private val PART_ORDER = listOf("cpu", "motherboard", "gpu", "memory", "storage", "psu", "case", "cooler")
 
@@ -235,7 +238,11 @@ fun BuilderScreen(navController: NavHostController) {
 
     // 配件选择底部抽屉
     pickerType?.let { type ->
-        val candidates = catalog[type] ?: emptyList()
+        val brandMap by vm.brands.collectAsState()
+        val brandFilter by vm.brandFilter.collectAsState()
+        val typeBrands = brandMap[type].orEmpty()
+        val currentBrand = brandFilter[type]
+        val candidates = vm.candidates(type)
         ModalBottomSheet(
             onDismissRequest = { pickerType = null },
             sheetState = sheetState,
@@ -259,17 +266,45 @@ fun BuilderScreen(navController: NavHostController) {
                         color = MaterialTheme.colorScheme.outline,
                     )
                 }
+                // 品牌筛选（水平滚动 chip 行）
+                if (typeBrands.size > 1) {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item {
+                            FilterChip(
+                                selected = currentBrand == null,
+                                onClick = { vm.setBrandFilter(type, null) },
+                                label = { Text("全部") },
+                            )
+                        }
+                        items(typeBrands) { brand ->
+                            FilterChip(
+                                selected = currentBrand == brand,
+                                onClick = { vm.setBrandFilter(type, brand) },
+                                label = { Text(brand) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
                 LazyColumn(Modifier.fillMaxWidth()) {
+                    if (candidates.isEmpty() && currentBrand != null) {
+                        item { EmptyState("该品牌暂无配件", "试试其他品牌") }
+                    }
                     items(candidates, key = { it.id }) { part ->
                         PartPickerItem(
                             part = part,
                             imageUrl = repo.imageUrl(part.image),
                             specText = partSpecSummary(type, part.specs),
+                            powerText = powerLabel(part.power_consumption),
                             selected = selected[type]?.part_id == part.id,
                             onClick = {
                                 vm.select(part)
                                 pickerType = null
                             },
+                            onSpec = { navController.navigate(Routes.partParams(part.id)) },
                         )
                     }
                 }
@@ -320,13 +355,12 @@ private fun PartSlot(type: String, part: ValidatePartIn?, onClick: () -> Unit, o
                 Icon(Icons.Filled.Add, contentDescription = "添加", tint = color)
             } else {
                 if (part.image != null) {
-                    AsyncImage(
+                    AppAsyncImage(
                         model = repo.imageUrl(part.image),
                         contentDescription = null,
                         modifier = Modifier
                             .size(56.dp)
                             .clip(RoundedCornerShape(8.dp)),
-                        contentScale = ContentScale.Crop,
                     )
                     Spacer(Modifier.width(12.dp))
                 }
@@ -348,6 +382,13 @@ private fun PartSlot(type: String, part: ValidatePartIn?, onClick: () -> Unit, o
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    // 功耗显示（查不到显示 "—"），突出强调
+                    Text(
+                        "⚡ ${powerLabel(part.power_consumption)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (part.power_consumption > 0) Color(0xFFF57C00) else MaterialTheme.colorScheme.outline,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
                 Text(
                     money(part.price),
@@ -369,8 +410,10 @@ private fun PartPickerItem(
     part: PartOut,
     imageUrl: String?,
     specText: String,
+    powerText: String,
     selected: Boolean,
     onClick: () -> Unit,
+    onSpec: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -380,14 +423,13 @@ private fun PartPickerItem(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AsyncImage(
+            AppAsyncImage(
                 model = imageUrl,
                 contentDescription = part.name,
                 modifier = Modifier
                     .size(64.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentScale = ContentScale.Crop,
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -407,20 +449,34 @@ private fun PartPickerItem(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                part.brand?.let {
-                    Text(
-                        "$it · 功耗 ${part.power_consumption}W",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    part.brand?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    if (powerText.isNotBlank()) {
+                        Text(
+                            " · 功耗 $powerText",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
                 }
             }
-            Text(
-                money(part.price),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error,
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    money(part.price),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Spacer(Modifier.height(2.dp))
+                TextButton(onClick = onSpec) { Text("参数", style = MaterialTheme.typography.labelSmall) }
+            }
             Spacer(Modifier.width(8.dp))
             if (selected) {
                 Icon(

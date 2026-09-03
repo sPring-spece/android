@@ -35,9 +35,14 @@ interface ApiService {
     suspend fun parts(
         @Query("type") type: String? = null,
         @Query("keyword") keyword: String? = null,
+        @Query("brand") brand: String? = null,
         @Query("page") page: Int = 1,
         @Query("page_size") pageSize: Int = 50,
     ): PartListOut
+
+    /** 某类型配件的品牌列表（DIY 选配品牌筛选用） */
+    @GET("parts/brands/{type}")
+    suspend fun partBrands(@Path("type") type: String): List<String>
 
     @GET("parts/{id}")
     suspend fun part(@Path("id") id: Int): PartOut
@@ -58,7 +63,7 @@ interface ApiService {
     suspend fun validate(@Body body: ValidateRequest): ValidateResponse
 
     @GET("configs/recommend")
-    suspend fun recommend(@Query("budget") budget: Double): RecommendResponse
+    suspend fun recommend(@Query("budget") budget: Double, @Query("use") use: String = "default"): RecommendResponse
 
     @POST("configs")
     suspend fun shareConfig(@Body body: ConfigShareRequest): ConfigOut
@@ -137,6 +142,7 @@ object Network {
 
     fun createApi(
         baseUrl: String = BuildConfig.BASE_URL,
+        onUnauthorized: (() -> Unit)? = null,
         tokenProvider: () -> String?,
     ): ApiService {
         val authInterceptor = okhttp3.Interceptor { chain ->
@@ -148,7 +154,12 @@ object Network {
             } else {
                 chain.request()
             }
-            chain.proceed(request)
+            val response = chain.proceed(request)
+            // 携带 token 请求却返回 401 = token 失效 → 回调清登录态（不含登录/注册等匿名 401）
+            if (response.code == 401 && token != null) {
+                onUnauthorized?.invoke()
+            }
+            response
         }
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE

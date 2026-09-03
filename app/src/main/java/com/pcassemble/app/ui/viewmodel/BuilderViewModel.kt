@@ -19,6 +19,14 @@ class BuilderViewModel(private val repo: Repository) : ViewModel() {
     private val _catalog = MutableStateFlow<Map<String, List<PartOut>>>(emptyMap())
     val catalog = _catalog.asStateFlow()
 
+    // 各类型的品牌列表（内存统计），供品牌筛选 chip 用
+    private val _brands = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+    val brands = _brands.asStateFlow()
+
+    // 当前按类型筛选中的品牌（空 = 全部）
+    private val _brandFilter = MutableStateFlow<Map<String, String?>>(emptyMap())
+    val brandFilter = _brandFilter.asStateFlow()
+
     private val _selected = MutableStateFlow<Map<String, ValidatePartIn>>(emptyMap())
     val selected = _selected.asStateFlow()
 
@@ -48,6 +56,9 @@ class BuilderViewModel(private val repo: Repository) : ViewModel() {
                     }
                 }
                 _catalog.value = all.groupBy { it.type }
+                // 内存统计各类型品牌列表（按出现频率降序）
+                _brands.value = all.groupBy { it.type }
+                    .mapValues { (_, parts) -> parts.mapNotNull { it.brand }.filter { it.isNotBlank() }.distinct().sorted() }
                 // 从共享会话恢复（方案详情进入时已预填）
                 if (_selected.value.isEmpty() && BuilderSession.parts.isNotEmpty()) {
                     _selected.value = BuilderSession.parts.associate { it.type to it.toValidatePartIn() }
@@ -59,6 +70,18 @@ class BuilderViewModel(private val repo: Repository) : ViewModel() {
                 _loading.value = false
             }
         }
+    }
+
+    /** 设置某类型的品牌筛选（null/"" = 全部） */
+    fun setBrandFilter(type: String, brand: String?) {
+        _brandFilter.value = _brandFilter.value + (type to (brand?.takeIf { it.isNotBlank() }))
+    }
+
+    /** 某类型的候选列表（应用品牌筛选） */
+    fun candidates(type: String): List<PartOut> {
+        val all = _catalog.value[type] ?: emptyList()
+        val brand = _brandFilter.value[type]
+        return if (brand.isNullOrBlank()) all else all.filter { it.brand == brand }
     }
 
     /** 从方案快照初始化选配器 */

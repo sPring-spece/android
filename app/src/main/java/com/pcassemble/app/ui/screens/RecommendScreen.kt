@@ -18,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +57,13 @@ fun RecommendScreen(navController: NavHostController) {
     val vm: MineViewModel = appViewModel { MineViewModel(repo) }
     val recommend by vm.recommend.collectAsState()
     var budget by remember { mutableStateOf("5000") }
+    var useSelect by remember { mutableStateOf("default") }
+    val useOptions = listOf(
+        "default" to "均衡",
+        "office" to "办公",
+        "gaming" to "游戏",
+        "design" to "设计",
+    )
 
     val error by vm.error.collectAsState()
     val loading by vm.loading.collectAsState()
@@ -81,15 +89,29 @@ fun RecommendScreen(navController: NavHostController) {
             item {
                 Card {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("输入预算，AI 自动搭配一套兼容配置", style = MaterialTheme.typography.titleSmall)
+                        Text("智能配机：输入预算并选择用途，自动搭配兼容配置", style = MaterialTheme.typography.titleSmall)
+                        // 用途选择（智能推荐维度）
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            useOptions.forEach { (key, label) ->
+                                FilterChip(
+                                    selected = useSelect == key,
+                                    onClick = { useSelect = key },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
                         OutlinedTextField(value = budget, onValueChange = { budget = it },
                             label = { Text("预算（元）") }, singleLine = true,
                             modifier = Modifier.fillMaxWidth())
-                        Button(onClick = { vm.recommend(budget) },
+                        Button(onClick = { vm.recommend(budget, useSelect) },
                             enabled = !loading,
                             modifier = Modifier.fillMaxWidth()) {
                             if (loading) CircularProgressIndicator(Modifier.height(20.dp))
-                            else Text("生成配置单")
+                            else Text(if (useSelect == "default") "生成配置单" else "生成智能配置单")
                         }
                     }
                 }
@@ -105,12 +127,40 @@ fun RecommendScreen(navController: NavHostController) {
                         Text("功耗 ${res.total_power}W", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+                // 智能推荐理由（后端 SmartRecommender 返回）
+                val smartNote = res.note
+                if (smartNote != null) {
+                    item {
+                        Card(colors = androidx.compose.material3.CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    "${res.use_label ?: "均衡"} · 方案说明",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                )
+                                Text(smartNote, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
                 items(res.parts, key = { it.type }) { p ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Text(partTypeLabel(p.type), color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(end = 8.dp))
-                        Text(p.name, modifier = Modifier.weight(1f))
-                        Text(money(p.price))
+                    val perPart = res.per_part?.firstOrNull { it.part_type == p.type }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(partTypeLabel(p.type), color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(end = 8.dp))
+                                Text(p.name)
+                            }
+                            perPart?.note?.let {
+                                androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 2.dp))
+                                Text(it, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.outline)
+                            }
+                        }
+                        Text(money(p.price), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
                 if (res.issues.isNotEmpty()) {

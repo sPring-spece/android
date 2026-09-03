@@ -61,8 +61,9 @@ fun AuthScreen(navController: NavHostController) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(48.dp))
-        Text("装机助手", style = MaterialTheme.typography.headlineLarge)
-        Text("电脑装机服务平台", style = MaterialTheme.typography.bodyMedium)
+        Text("⚡ 装机助手", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text("电脑装机服务平台 · 真实硬件智能选配", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
         Spacer(Modifier.height(32.dp))
 
         TabRow(selectedTabIndex = tab) {

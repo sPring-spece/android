@@ -71,12 +71,12 @@ class MineViewModel(private val repo: Repository) : ViewModel() {
         }
     }
 
-    fun recommend(budget: String) {
+    fun recommend(budget: String, use: String = "default") {
         val b = budget.toDoubleOrNull() ?: run { _error.value = "请输入有效预算"; return }
         viewModelScope.launch {
             _loading.value = true
             try {
-                _recommend.value = repo.recommend(b)
+                _recommend.value = repo.recommend(b, use)
             } catch (e: Exception) {
                 _error.value = Network.errorMessage(e)
             } finally {

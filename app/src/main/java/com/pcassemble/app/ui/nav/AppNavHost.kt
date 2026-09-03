@@ -19,6 +19,7 @@ import com.pcassemble.app.ui.screens.NewPostScreen
 import com.pcassemble.app.ui.screens.OrderConfirmScreen
 import com.pcassemble.app.ui.screens.OrderDetailScreen
 import com.pcassemble.app.ui.screens.OrderListScreen
+import com.pcassemble.app.ui.screens.PartParamsScreen
 import com.pcassemble.app.ui.screens.PostDetailScreen
 import com.pcassemble.app.ui.screens.RecommendScreen
 import com.pcassemble.app.ui.screens.SettingsScreen
@@ -39,11 +40,13 @@ object Routes {
     const val CONFIG = "config/{configId}"
     const val ORDER = "order/{orderId}"
     const val POST = "post/{postId}"
+    const val PART_PARAMS = "part_params/{partId}"
 
     // 实际导航路径（带真实 id）
     fun config(id: Int) = "config/$id"
     fun order(id: Int) = "order/$id"
     fun post(id: Int) = "post/$id"
+    fun partParams(id: Int) = "part_params/$id"
 }
 
 @Composable
@@ -76,6 +79,12 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             arguments = listOf(navArgument("postId") { type = NavType.IntType }),
         ) { entry ->
             PostDetailScreen(navController, entry.arguments?.getInt("postId") ?: 0)
+        }
+        composable(
+            Routes.PART_PARAMS,
+            arguments = listOf(navArgument("partId") { type = NavType.IntType }),
+        ) { entry ->
+            PartParamsScreen(navController, entry.arguments?.getInt("partId") ?: 0)
         }
     }
 }
