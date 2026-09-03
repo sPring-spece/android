@@ -1,0 +1,29 @@
+# Gradle
+.gradle/
+build/
+*.lock
+
+# 各模块 build 产物
+app/build/
+**/build/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.DS_Store
+
+# 本地配置（含 SDK 路径）
+local.properties
+*.jks
+*.keystore
+
+# Kotlin
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 构建缓存
+*.apk.idsig
+*.apk
+!app/build/outputs/apk/debug/*.apk
