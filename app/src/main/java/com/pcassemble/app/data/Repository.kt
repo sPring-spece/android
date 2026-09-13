@@ -146,6 +146,20 @@ class Repository(
 
     suspend fun recommend(budget: Double, use: String = "default"): RecommendResponse = api.recommend(budget, use)
 
+    /** 替代配件推荐（兼容异常时给出可替换候选） */
+    suspend fun alternatives(
+        targetType: String,
+        parts: List<ValidatePartIn>,
+        limit: Int = 5,
+        brand: String? = null,
+        replacePrice: Double? = null,
+    ): AlternativeResponse = api.alternatives(
+        AlternativeRequest(target_type = targetType, parts = parts, limit = limit, brand = brand, replace_price = replacePrice)
+    )
+
+    /** 我的装机工单（含进度节点） */
+    suspend fun myWorkOrders(): List<WorkOrderOut> = api.myWorkOrders()
+
     suspend fun shareConfig(name: String, level: String, description: String?, parts: List<ValidatePartIn>): ConfigOut =
         api.shareConfig(ConfigShareRequest(name, level, description, parts))
 

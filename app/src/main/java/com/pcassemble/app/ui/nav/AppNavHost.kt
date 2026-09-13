@@ -23,6 +23,7 @@ import com.pcassemble.app.ui.screens.PartParamsScreen
 import com.pcassemble.app.ui.screens.PostDetailScreen
 import com.pcassemble.app.ui.screens.RecommendScreen
 import com.pcassemble.app.ui.screens.SettingsScreen
+import com.pcassemble.app.ui.screens.WorkOrderScreen
 
 object Routes {
     const val AUTH = "auth"
@@ -35,6 +36,7 @@ object Routes {
     const val NEW_POST = "new_post"
     const val RECOMMEND = "recommend"
     const val SETTINGS = "settings"
+    const val WORK_ORDERS = "work_orders"
 
     // 带参数路由的注册模式（含占位符）
     const val CONFIG = "config/{configId}"
@@ -62,6 +64,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable(Routes.NEW_POST) { NewPostScreen(navController) }
         composable(Routes.RECOMMEND) { RecommendScreen(navController) }
         composable(Routes.SETTINGS) { SettingsScreen(navController) }
+        composable(Routes.WORK_ORDERS) { WorkOrderScreen(navController) }
         composable(
             Routes.CONFIG,
             arguments = listOf(navArgument("configId") { type = NavType.IntType }),

@@ -1,5 +1,6 @@
 package com.pcassemble.app.ui.screens
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -40,25 +41,29 @@ fun MainScreen(navController: NavHostController) {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                    label = { Text("首页") },
-                )
-                NavigationBarItem(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    icon = { Icon(Icons.Filled.Forum, contentDescription = null) },
-                    label = { Text("社区") },
-                )
-                NavigationBarItem(
-                    selected = tab == 2,
-                    onClick = { tab = 2 },
-                    icon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                    label = { Text("我的") },
-                )
+            Column {
+                // GitHub App 式：底栏与内容之间一条细分隔线，视觉更轻
+                androidx.compose.material3.HorizontalDivider(color = com.pcassemble.app.ui.theme.GH.divider)
+                NavigationBar(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface) {
+                    NavigationBarItem(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text("首页") },
+                    )
+                    NavigationBarItem(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        icon = { Icon(Icons.Filled.Forum, contentDescription = null) },
+                        label = { Text("社区") },
+                    )
+                    NavigationBarItem(
+                        selected = tab == 2,
+                        onClick = { tab = 2 },
+                        icon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                        label = { Text("我的") },
+                    )
+                }
             }
         },
     ) { padding ->

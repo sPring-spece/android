@@ -20,33 +20,43 @@ val BrandOrange = Color(0xFFEF6C00)
 val PriceRed = Color(0xFFE53935)
 
 private val LightColors = lightColorScheme(
-    primary = BrandBlue,
+    primary = GH.accent,                // 装机蓝主色，克制小面积
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD6E4FF),
-    onPrimaryContainer = Color(0xFF0A2B54),
+    primaryContainer = GH.accentSoft,
+    onPrimaryContainer = Color(0xFF123066),
     secondary = BrandTeal,
     secondaryContainer = Color(0xFFC9E8E3),
     tertiary = BrandOrange,
     tertiaryContainer = Color(0xFFFFE0B2),
-    background = Color(0xFFF7F9FC),
-    surface = Color(0xFFFFFFFF),
+    background = GH.bgCanvas,           // 页面画布：微冷浅灰
+    onBackground = Color(0xFF1F2328),
+    surface = GH.bgElevated,            // 浮层/顶栏表面
+    onSurface = Color(0xFF1F2328),
     surfaceVariant = Color(0xFFEDF1F6),
-    error = PriceRed,
+    onSurfaceVariant = GH.muted,        // 次要文字（正文灰）
+    outlineVariant = GH.divider,        // 细分隔线
+    error = GH.price,                   // 价格/致命用同一个理性红
+    onError = Color.White,
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF90CAF9),
-    onPrimary = Color(0xFF0A2B54),
-    primaryContainer = Color(0xFF163D6B),
-    onPrimaryContainer = Color(0xFFD6E4FF),
+    primary = Color(0xFF6AA4FF),
+    onPrimary = Color(0xFF132A4D),
+    primaryContainer = Color(0xFF1B3A5F),
+    onPrimaryContainer = Color(0xFFD7E4FF),
     secondary = Color(0xFF80CBC4),
     secondaryContainer = Color(0xFF0E3B37),
     tertiary = Color(0xFFFFAB91),
     tertiaryContainer = Color(0xFF5C2E00),
-    background = Color(0xFF0F1419),
-    surface = Color(0xFF151B22),
+    background = GHDark.surface,        // GitHub 深背景
+    onBackground = GHDark.text,
+    surface = GHDark.card,
+    onSurface = GHDark.text,
     surfaceVariant = Color(0xFF1E2833),
-    error = Color(0xFFEF9A9A),
+    onSurfaceVariant = GHDark.muted,
+    outlineVariant = GHDark.border,
+    error = Color(0xFFFF7B72),
+    onError = Color(0xFF1F2328),
 )
 
 // 统一圆角：小/中/大

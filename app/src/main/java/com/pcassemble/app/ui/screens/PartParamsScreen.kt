@@ -1,5 +1,6 @@
 package com.pcassemble.app.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -113,6 +115,26 @@ private fun ParamContent(part: PartOut, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline,
                 )
+                Spacer(Modifier.size(8.dp))
+                // 库存 / 官方质保 / 定价区间（门店零售字段）
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val inStock = part.stock > 0
+                    InfoTag(
+                        text = if (inStock) "有货 ${part.stock} 件" else "暂时缺货",
+                        color = if (inStock) Color(0xFF1A7F37) else Color(0xFF8C959F),
+                    )
+                    part.warranty_months?.let {
+                        InfoTag(text = "官方质保 ${it} 个月", color = Color(0xFF2563EB))
+                    }
+                }
+                if (part.price_min != null || part.price_max != null) {
+                    Spacer(Modifier.size(6.dp))
+                    Text(
+                        "市场参考价：¥${"%.0f".format(part.price_min ?: 0.0)} ~ ¥${"%.0f".format(part.price_max ?: 0.0)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
                 Spacer(Modifier.size(10.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
             }
@@ -161,4 +183,21 @@ private fun ParamContent(part: PartOut, modifier: Modifier = Modifier) {
         }
         item { Spacer(Modifier.size(24.dp)) }
     }
+}
+
+/** 小信息标签（库存/质保等）。 */
+@Composable
+private fun InfoTag(text: String, color: Color) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = color,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .background(
+                color = color.copy(alpha = 0.10f),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+            )
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
 }

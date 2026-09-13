@@ -39,6 +39,11 @@ data class PartOut(
     val power_consumption: Int = 0,
     val specs: JsonObject? = null,
     val specs_full: JsonObject? = null,
+    // ---- 门店零售字段（库存/质保/定价区间）----
+    val stock: Int = 0,
+    val warranty_months: Int? = null,
+    val price_min: Double? = null,
+    val price_max: Double? = null,
     val sales: Int = 0,
 ) {
     fun specText(key: String): String? = specs?.get(key)?.jsonPrimitive?.contentOrNull
@@ -241,6 +246,55 @@ data class ConsultationOut(
 
 @Serializable
 data class ConsultationListOut(val total: Int, val page: Int, val page_size: Int, val items: List<ConsultationOut>)
+
+// ---------- 替代配件推荐 ----------
+@Serializable
+data class AlternativeRequest(
+    val target_type: String,
+    val parts: List<ValidatePartIn> = emptyList(),
+    val limit: Int = 5,
+    val brand: String? = null,
+    val replace_price: Double? = null,
+)
+
+@Serializable
+data class AlternativeResponse(
+    val target_type: String,
+    val total_candidates: Int = 0,
+    val compatible_count: Int = 0,
+    val items: List<PartOut> = emptyList(),
+    val note: String? = null,
+)
+
+// ---------- 装机工单（门店服务线）----------
+@Serializable
+data class WorkOrderNodeOut(
+    val id: Int,
+    val node_type: String,
+    val title: String? = null,
+    val description: String? = null,
+    val photos: List<String>? = null,
+    val operator_type: String = "technician",
+    val operator_id: Int? = null,
+    val operator_name: String? = null,
+    val create_time: String,
+)
+
+@Serializable
+data class WorkOrderOut(
+    val id: Int,
+    val order_id: Int,
+    val store_id: Int? = null,
+    val technician_id: Int? = null,
+    val status: String,
+    val remark: String? = null,
+    val expected_finish_time: String? = null,
+    val finish_time: String? = null,
+    val deliver_time: String? = null,
+    val create_time: String,
+    val update_time: String? = null,
+    val nodes: List<WorkOrderNodeOut> = emptyList(),
+)
 
 // ---------- 错误 ----------
 @Serializable

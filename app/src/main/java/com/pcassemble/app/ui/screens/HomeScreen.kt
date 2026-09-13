@@ -25,6 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,6 +50,7 @@ import com.pcassemble.app.ui.components.AppAsyncImage
 import com.pcassemble.app.ui.components.EmptyState
 import com.pcassemble.app.ui.components.LevelTag
 import com.pcassemble.app.ui.components.NavEntryCard
+import com.pcassemble.app.ui.theme.GH
 import com.pcassemble.app.ui.components.SectionTitle
 import com.pcassemble.app.ui.nav.Routes
 import com.pcassemble.app.ui.theme.BrandBlue
@@ -76,21 +78,18 @@ fun HomeScreen(navController: NavHostController, modifier: Modifier = Modifier) 
                 .padding(padding),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            // 品牌渐变头部
+            // 极简标识头（GitHub 风格，无大面积渐变）
             item {
-                Box(
-                    modifier = Modifier
+                Column(
+                    Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.linearGradient(listOf(Color(0xFF0A2B54), Color(0xFF1565C0), Color(0xFF00B0FF))),
-                        ),
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = GH.sp3, vertical = GH.sp2),
                 ) {
-                    Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
-                        Text("PC 装机助手", style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(4.dp))
-                        Text("真实硬件 · 智能选配 · 一站式装机", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
-                    }
+                    Text("电脑装机助手", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("真实硬件 · 兼容校核 · 一键配机", style = MaterialTheme.typography.bodyMedium, color = GH.muted)
                 }
+                HorizontalDivider(color = GH.divider)
             }
 
             // 功能入口（两个并排大卡）

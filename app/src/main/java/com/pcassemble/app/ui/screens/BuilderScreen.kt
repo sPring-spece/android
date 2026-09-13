@@ -47,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.pcassemble.app.PcAssembleApp
+import com.pcassemble.app.data.AlternativeResponse
 import com.pcassemble.app.data.IssueOut
 import com.pcassemble.app.data.PartOut
 import com.pcassemble.app.data.ValidatePartIn
@@ -70,6 +72,7 @@ import com.pcassemble.app.util.money
 import com.pcassemble.app.util.partSpecSummary
 import com.pcassemble.app.util.partTypeLabel
 import com.pcassemble.app.util.powerLabel
+import kotlinx.coroutines.launch
 
 private val PART_ORDER = listOf("cpu", "motherboard", "gpu", "memory", "storage", "psu", "case", "cooler")
 
@@ -101,6 +104,26 @@ fun BuilderScreen(navController: NavHostController) {
 
     var pickerType by remember { mutableStateOf<String?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    // 替代配件推荐（兼容异常时）
+    val scope = rememberCoroutineScope()
+    var altTarget by remember { mutableStateOf<String?>(null) }
+    var altResult by remember { mutableStateOf<AlternativeResponse?>(null) }
+    var altLoading by remember { mutableStateOf(false) }
+    fun loadAlternatives(type: String) {
+        altTarget = type
+        altLoading = true
+        altResult = null
+        scope.launch {
+            try {
+                altResult = repo.alternatives(type, selected.values.toList(), limit = 8)
+            } catch (e: Exception) {
+                Toast.makeText(context, "获取替代配件失败", Toast.LENGTH_SHORT).show()
+            } finally {
+                altLoading = false
+            }
+        }
+    }
 
     val fatalCount = validate?.issues?.count { it.level == "fatal" } ?: 0
     val warnCount = validate?.issues?.count { it.level == "warning" } ?: 0
@@ -229,7 +252,7 @@ fun BuilderScreen(navController: NavHostController) {
                     }
                     // 不设 key：不同规则可能产生相同 code+message，key 重复会导致 LazyColumn 崩溃
                     items(v.issues) { issue ->
-                        IssueItem(issue)
+                        IssueItem(issue, onFindAlternative = { type -> loadAlternatives(type) })
                     }
                 }
             }
@@ -306,6 +329,55 @@ fun BuilderScreen(navController: NavHostController) {
                             },
                             onSpec = { navController.navigate(Routes.partParams(part.id)) },
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    // 替代配件推荐抽屉（兼容异常时点击"查看兼容的XX替代"）
+    altTarget?.let { type ->
+        ModalBottomSheet(onDismissRequest = { altTarget = null }, sheetState = sheetState) {
+            Column(Modifier.padding(bottom = 16.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "兼容的${partTypeLabel(type)}替代",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    altResult?.let {
+                        Text("${it.compatible_count}/${it.total_candidates} 兼容", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                }
+                altResult?.note?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(horizontal = 20.dp))
+                }
+                when {
+                    altLoading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    altResult == null || altResult!!.items.isEmpty() ->
+                        EmptyState("没有找到兼容的替代配件", "可先调整其他配件后再试")
+                    else -> LazyColumn(Modifier.fillMaxWidth()) {
+                        items(altResult!!.items, key = { it.id }) { part ->
+                            PartPickerItem(
+                                part = part,
+                                imageUrl = repo.imageUrl(part.image),
+                                specText = partSpecSummary(type, part.specs),
+                                powerText = powerLabel(part.power_consumption),
+                                selected = false,
+                                onClick = {
+                                    vm.select(part)
+                                    altTarget = null
+                                },
+                                onSpec = { navController.navigate(Routes.partParams(part.id)) },
+                            )
+                        }
                     }
                 }
             }
@@ -495,9 +567,10 @@ private fun PartPickerItem(
 }
 
 @Composable
-private fun IssueItem(issue: IssueOut) {
+private fun IssueItem(issue: IssueOut, onFindAlternative: ((String) -> Unit)? = null) {
     val isFatal = issue.level == "fatal"
     val color = if (isFatal) Color(0xFFC62828) else Color(0xFFEF6C00)
+    val targetType = issueCodeTargetType(issue.code)
     Card(
         colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.08f)),
         modifier = Modifier.fillMaxWidth(),
@@ -505,13 +578,30 @@ private fun IssueItem(issue: IssueOut) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Filled.Warning, contentDescription = null, tint = color)
             Spacer(Modifier.width(8.dp))
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     if (isFatal) "【致命】${issue.message}" else "【警告】${issue.message}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = color,
                 )
+                // 兼容异常 → 推荐替代配件（任务书第 5 条）
+                if (targetType != null && onFindAlternative != null) {
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(onClick = { onFindAlternative(targetType) }) {
+                        Text("查看兼容的${partTypeLabel(targetType)}替代", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
             }
         }
     }
+}
+
+/** 校验问题 code → 建议替换的配件类型（用于替代推荐）。 */
+private fun issueCodeTargetType(code: String): String? = when (code) {
+    "CPU_SOCKET_MISMATCH" -> "motherboard"
+    "MEMORY_TYPE_MISMATCH" -> "memory"
+    "FORM_FACTOR_MISMATCH" -> "case"
+    "PSU_POWER_INSUFFICIENT" -> "psu"
+    "COOLER_SOCKET_MISMATCH" -> "cooler"
+    else -> null
 }

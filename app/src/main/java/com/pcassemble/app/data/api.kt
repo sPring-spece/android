@@ -62,6 +62,14 @@ interface ApiService {
     @POST("configs/validate")
     suspend fun validate(@Body body: ValidateRequest): ValidateResponse
 
+    /** 替代配件推荐：给定已选其他配件，返回兼容候选 */
+    @POST("configs/alternatives")
+    suspend fun alternatives(@Body body: AlternativeRequest): AlternativeResponse
+
+    /** 我的装机工单（含进度节点） */
+    @GET("work-orders/mine")
+    suspend fun myWorkOrders(): List<WorkOrderOut>
+
     @GET("configs/recommend")
     suspend fun recommend(@Query("budget") budget: Double, @Query("use") use: String = "default"): RecommendResponse
 

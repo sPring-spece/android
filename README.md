@@ -42,10 +42,10 @@ android/
         │   │   │   ├── AuthStore.kt         #   DataStore Token 存储（含内存缓存供拦截器）
         │   │   │   └── Repository.kt        #   全局仓库：登录态 + 业务透传 + sessionReady
         │   │   ├── ui/
-        │   │   │   ├── nav/AppNavHost.kt    #   导航图（14 条路由）+ Routes 定义
-        │   │   │   ├── theme/Theme.kt       #   Material 3 主题（科技蓝品牌色 + 五档圆角）
-        │   │   │   ├── components/Ui.kt     #   共享组件（SectionTitle/PriceText/LevelTag/EmptyState/NavEntryCard）
-        │   │   │   ├── screens/             #   13 个页面（见第四节）
+        │   │   │   ├── nav/AppNavHost.kt    #   导航图（15 条路由）+ Routes 定义
+        │   │   │   ├── theme/Theme.kt       #   Material 3 主题 + Tokens.kt（GitHub 式设计令牌）
+        │   │   │   ├── components/Ui.kt     #   共享组件（SectionTitle/PriceText/LevelTag/EmptyState/AppAsyncImage/NavEntryCard）
+        │   │   │   ├── screens/             #   14 个页面（见第四节）
         │   │   │   └── viewmodel/           #   7 个 ViewModel + BuilderSession 共享会话
         │   │   └── util/Formats.kt          # 类型/状态中文映射、金额格式化
         │   └── res/                         # 资源（主题/图标/字符串）
@@ -75,18 +75,19 @@ Composable(页面) ──collectAsState──> ViewModel(StateFlow) ──> Repo
 
 ## 四、UI 设计体系
 
-整体风格：**简洁现代 + 一级品牌感**（科技蓝主题），统一设计系统组件，避免"太素"。
+整体风格：**GitHub App 质感的低噪、严谨、克制视觉**（保留装机蓝作小面积强调），配合细分隔线与白卡，近实时工具型 App。
 
 | 层级 | 说明 |
 |------|------|
-| **主题** `theme/Theme.kt` | 品牌科技蓝 `#1565C0` + 强调青/橙；完整 `light/dark` 双色板；统一五档圆角（6~28dp）；标题加粗排版 |
-| **共享组件** `components/Ui.kt` | `SectionTitle`（蓝色竖条分区标题）、`PriceText`（品牌红加粗价格）、`LevelTag`（分级别彩色圆点标签）、`EmptyState`、`LoadingBox`、`NavEntryCard`（渐变大入口卡） |
-| **首页** | 品牌渐变头部（深→亮蓝）+ DIY/预算配机两个渐变大入口卡 + 大幅图片方案卡（图片底部黑色渐变信息层：白字标题+金色价格+级别标签） |
-| **我的** | 科技蓝渐变用户卡头 |
-| **登录/注册** | 品牌色标题 + slogan |
-| **DIY 页面** | 类型分色徽标 + 底部抽屉候选选择（**品牌筛选 chip + 功耗显示 + 每行「参数」入口**）+ 红/橙/绿兼容状态卡 |
+| **设计令牌** `theme/Tokens.kt` | GitHub 式色板/圆角/间距语义令牌：`GH.bgCanvas=F2F4F7`、`GH.divider=E3E7EC`、灰色正文等；深色 `GHDark.surface=0D1117/card=161B22/border=30363D` |
+| **主题** `theme/Theme.kt` | light 浅灰底 + 白 surface + 细分隔；dark 用 GitHub 深灰系；主蓝 `#2563EB` 小面积强调，价格/致命统一为理性红 |
+| **容器语义** | 每屏整体由 theme 背景接管；浮层/顶栏用 `surface`；页面回退到“canvas”而非层层浮起。底栏与内容间加细分隔线 |
+| **我的（个人中心）** | GitHub 个人页质感：白 surface 资料头 + 圆初始头像 + 分组行式菜单（图标/标题/右 chevron + 细分隔），登出为红字 |
+| **首页** | 极简白 identifier 头（标题+副标+分割），再接 DIY/预算配机入口 + 大幅图片方案卡（保留业务入口的 visual affordance） |
+| **共享组件** | `EmptyState`/`LoadingBox`/`AppAsyncImage`(占位)/`NavEntryCard`/`SectionTitle`/`PriceText`/`LevelTag` |
+| **登录/注册** | 品牌标题 + slogan；DIY 页面保留槽位徽标/品牌筛选/功耗/完整参数入口 + 兼容状态卡 |
 
-> 所有页面通过全局主题（配色/圆角/排版）自动统一观感，重点页面(首页/我的/登录/DIY)有专属品牌元素。
+> 自 2026-09 起以 “贴近真实 App（GitHub App QSL 质感）”为目标进行视觉与信息架构对齐；功能与后端不变。
 
 ### 页面清单
 
@@ -96,11 +97,12 @@ Composable(页面) ──collectAsState──> ViewModel(StateFlow) ──> Repo
 | 主界面 | `main` | 底部导航（首页 / 社区 / 我的） |
 | 首页 | 内嵌 | 品牌渐变头部 + DIY/预算配机**渐变大入口卡** + 官方方案**大幅图片卡片**（价位段筛选） |
 | 方案详情 | `config/{id}` | 整机图 + 配件清单（**含配件图**）、收藏、克隆、按此方案选配 |
-| **选配器** | `builder` | ★ 8 类配件选择/替换（**候选列表与已选槽位显示真实配件图 + 功耗**），底部抽屉**按品牌筛选** chip，实时调 `/validate` 显示总价/功耗/兼容性问题、致命问题禁止下单 |
-| **配件参数** | `part_params/{id}` | ★ 从选配器「参数」按钮进入，展示该配件 **specs_full 完整中文参数**（含 TDP/额定功率等） |
+| **选配器** | `builder` | ★ 8 类配件选择/替换（**候选列表与已选槽位显示真实配件图 + 功耗**），底部抽屉**按品牌筛选** chip，实时调 `/validate` 显示总价/功耗/兼容性问题，**兼容异常可点「查看兼容替代」并一键替换** |
+| **配件参数** | `part_params/{id}` | ★ 展示 **specs_full 完整中文参数** + **库存/官方质保/市场参考价**（门店零售字段） |
 | 确认订单 | `order_confirm` | 收货信息 + 配件清单 + 提交 |
 | 订单列表 | `order_list` | 我的订单 |
 | 订单详情 | `order/{id}` | 状态时间线 + 支付/取消/确认收货 |
+| **装机进度** | `work_orders` | ★ 我的装机工单：状态标签 + 进度节点时间线（出库核对/组装/软件预装/成品检测）+ 技术员实拍留痕 |
 | 社区 | 内嵌 | 帖子列表 + 搜索 |
 | 帖子详情 | `post/{id}` | 内容 + 评论 + 发评论 |
 | 发帖 | `new_post` | 标题 + 内容 |
