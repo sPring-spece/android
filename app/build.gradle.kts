@@ -18,7 +18,8 @@ android {
 
         // 后端地址：Android 模拟器访问宿主机用 10.0.2.2；真机调试改成电脑局域网 IP
         // 注意：Retrofit 要求 baseUrl 必须以 / 结尾
-        buildConfigField("String", "BASE_URL", "\"http://10.50.5.75:8000/api/\"")
+        // 当前指向 Spring Boot 版（8080）；FastAPI 旧版为 8000
+        buildConfigField("String", "BASE_URL", "\"http:// 192.168.1.6:8080/api/\"")
     }
 
     buildTypes {

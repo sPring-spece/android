@@ -160,6 +160,9 @@ class Repository(
     /** 我的装机工单（含进度节点） */
     suspend fun myWorkOrders(): List<WorkOrderOut> = api.myWorkOrders()
 
+    /** 用户验收装机工单（装机完成后确认收货） */
+    suspend fun acceptWorkOrder(id: Int): WorkOrderOut = api.acceptWorkOrder(id)
+
     suspend fun shareConfig(name: String, level: String, description: String?, parts: List<ValidatePartIn>): ConfigOut =
         api.shareConfig(ConfigShareRequest(name, level, description, parts))
 

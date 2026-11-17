@@ -70,6 +70,10 @@ interface ApiService {
     @GET("work-orders/mine")
     suspend fun myWorkOrders(): List<WorkOrderOut>
 
+    /** 用户验收装机工单（pending_accept → completed，后端记录实际交付时间） */
+    @POST("work-orders/{id}/accept")
+    suspend fun acceptWorkOrder(@Path("id") id: Int): WorkOrderOut
+
     @GET("configs/recommend")
     suspend fun recommend(@Query("budget") budget: Double, @Query("use") use: String = "default"): RecommendResponse
 

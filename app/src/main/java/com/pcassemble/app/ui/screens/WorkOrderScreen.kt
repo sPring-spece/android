@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -32,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +46,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.pcassemble.app.PcAssembleApp
+import com.pcassemble.app.data.Network
 import com.pcassemble.app.data.WorkOrderNodeOut
 import com.pcassemble.app.data.WorkOrderOut
 import com.pcassemble.app.ui.components.AppAsyncImage
 import com.pcassemble.app.ui.components.EmptyState
 import com.pcassemble.app.ui.components.LoadingBox
 import com.pcassemble.app.ui.theme.GH
+import kotlinx.coroutines.launch
 
 /**
  * 我的装机工单（任务书第 7、8 条 C 端）：
@@ -60,17 +66,41 @@ fun WorkOrderScreen(navController: NavHostController) {
     val context = LocalContext.current
     val repo = (context.applicationContext as PcAssembleApp).repository
 
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+
     var orders by remember { mutableStateOf<List<WorkOrderOut>?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var accepting by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    suspend fun reload() {
         try {
             orders = repo.myWorkOrders()
         } catch (e: Exception) {
             error = "加载失败：${e.message}"
-        } finally {
-            loading = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        reload()
+        loading = false
+    }
+
+    /** 用户验收：装机完成后确认，后端写实际交付时间并置为已完成 */
+    fun accept(id: Int) {
+        if (accepting) return
+        accepting = true
+        scope.launch {
+            try {
+                repo.acceptWorkOrder(id)
+                reload()
+                snackbar.showSnackbar("验收完成，感谢使用")
+            } catch (e: Exception) {
+                snackbar.showSnackbar(Network.errorMessage(e))
+            } finally {
+                accepting = false
+            }
         }
     }
 
@@ -85,6 +115,7 @@ fun WorkOrderScreen(navController: NavHostController) {
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         when {
             loading -> LoadingBox(Modifier.fillMaxSize().padding(padding))
@@ -95,14 +126,20 @@ fun WorkOrderScreen(navController: NavHostController) {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(GH.sp3),
                 verticalArrangement = Arrangement.spacedBy(GH.sp2),
             ) {
-                items(orders!!, key = { it.id }) { wo -> WorkOrderCard(wo) }
+                items(orders!!, key = { it.id }) { wo ->
+                    WorkOrderCard(wo = wo, accepting = accepting, onAccept = { accept(wo.id) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun WorkOrderCard(wo: WorkOrderOut) {
+private fun WorkOrderCard(
+    wo: WorkOrderOut,
+    accepting: Boolean = false,
+    onAccept: () -> Unit = {},
+) {
     val context = LocalContext.current
     val repo = (context.applicationContext as PcAssembleApp).repository
     Card(Modifier.fillMaxWidth()) {
@@ -131,6 +168,17 @@ private fun WorkOrderCard(wo: WorkOrderOut) {
                 }
             } else {
                 Text("等待技术员开始装机…", style = MaterialTheme.typography.bodySmall, color = GH.faint)
+            }
+            // 待验收：给出用户验收入口（后端 pending_accept → completed，并记录实际交付时间）
+            if (wo.status == "pending_accept") {
+                HorizontalDivider(color = GH.divider)
+                Button(
+                    onClick = onAccept,
+                    enabled = !accepting,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (accepting) "提交中…" else "确认验收")
+                }
             }
             wo.deliver_time?.let {
                 Text("已完成交付，感谢使用", style = MaterialTheme.typography.bodySmall, color = Color(0xFF1A7F37))
