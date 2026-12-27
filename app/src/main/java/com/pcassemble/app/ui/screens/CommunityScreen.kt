@@ -1,9 +1,8 @@
 package com.pcassemble.app.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,15 +12,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,15 +27,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavHostController
 import com.pcassemble.app.PcAssembleApp
 import com.pcassemble.app.data.PostOut
+import com.pcassemble.app.ui.components.AppCard
+import com.pcassemble.app.ui.components.AppTopBar
+import com.pcassemble.app.ui.components.EmptyState
 import com.pcassemble.app.ui.nav.Routes
+import com.pcassemble.app.ui.theme.Sp
+import com.pcassemble.app.ui.theme.palette
 import com.pcassemble.app.ui.viewmodel.CommunityViewModel
 import com.pcassemble.app.ui.viewmodel.appViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** 装机社区：搜索框 + 帖子流（点击进详情），右上角发帖入口。 */
 @Composable
 fun CommunityScreen(navController: NavHostController, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -52,16 +54,17 @@ fun CommunityScreen(navController: NavHostController, modifier: Modifier = Modif
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("装机社区") },
+            AppTopBar(
+                title = "装机社区",
                 actions = {
                     IconButton(onClick = { navController.navigate(Routes.NEW_POST) }) {
-                        Icon(Icons.Filled.Edit, contentDescription = "发帖")
+                        Icon(Icons.Filled.Edit, contentDescription = "发帖", tint = MaterialTheme.palette.brand)
                     }
                 },
             )
         },
         modifier = modifier,
+        containerColor = MaterialTheme.palette.canvas,
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             OutlinedTextField(
@@ -74,14 +77,17 @@ fun CommunityScreen(navController: NavHostController, modifier: Modifier = Modif
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = Sp.lg, vertical = Sp.sm),
             )
             if (posts.isEmpty()) {
-                Text("暂无帖子，点击右上角发帖", Modifier.padding(24.dp))
+                EmptyState(
+                    title = "暂无帖子",
+                    description = "点击右上角发帖，分享你的装机配置",
+                )
             } else {
                 LazyColumn(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(Sp.lg),
+                    verticalArrangement = Arrangement.spacedBy(Sp.md),
                 ) {
                     items(posts, key = { it.id }) { post ->
                         PostCard(post) { navController.navigate(Routes.post(post.id)) }
@@ -94,16 +100,29 @@ fun CommunityScreen(navController: NavHostController, modifier: Modifier = Modif
 
 @Composable
 fun PostCard(post: PostOut, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(post.title, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(4.dp))
-            Text(post.content, style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2)
-            Spacer(Modifier.height(8.dp))
+    AppCard(onClick = onClick) {
+        Column(Modifier.padding(Sp.lg)) {
+            Text(
+                post.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.palette.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(Sp.xs))
+            Text(
+                post.content,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.palette.textMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(Sp.sm))
             Text(
                 "${post.author_nickname ?: "匿名"} · ${post.create_time} · 浏览 ${post.view_count} · ${post.comments.size} 评论",
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.palette.textFaint,
             )
         }
     }

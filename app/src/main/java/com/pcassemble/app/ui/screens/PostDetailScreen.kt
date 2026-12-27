@@ -11,20 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,15 +23,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavHostController
 import com.pcassemble.app.PcAssembleApp
+import com.pcassemble.app.ui.components.AppCard
+import com.pcassemble.app.ui.components.AppTopBar
+import com.pcassemble.app.ui.components.EmptyState
+import com.pcassemble.app.ui.components.PrimaryButton
+import com.pcassemble.app.ui.components.SectionTitle
+import com.pcassemble.app.ui.theme.Sp
+import com.pcassemble.app.ui.theme.palette
 import com.pcassemble.app.ui.viewmodel.CommunityViewModel
 import com.pcassemble.app.ui.viewmodel.appViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** 帖子详情：正文 + 评论区 + 评论输入。 */
 @Composable
 fun PostDetailScreen(navController: NavHostController, postId: Int) {
     val context = LocalContext.current
@@ -56,69 +55,84 @@ fun PostDetailScreen(navController: NavHostController, postId: Int) {
     LaunchedEffect(error) { error?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("帖子详情") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-            )
-        },
+        topBar = { AppTopBar(title = "帖子详情", onBack = { navController.popBackStack() }) },
+        containerColor = MaterialTheme.palette.canvas,
     ) { padding ->
         val p = post
         if (p == null) {
-            CircularProgressIndicator(Modifier.padding(padding).padding(24.dp))
+            EmptyState("加载中…", modifier = Modifier.padding(padding))
         } else {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(16.dp)
+                    .padding(Sp.lg)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(Sp.md),
             ) {
-                Column {
-                    Text(p.title, style = MaterialTheme.typography.headlineSmall)
-                    Spacer(Modifier.height(4.dp))
-                    Text("${p.author_nickname ?: "匿名"} · ${p.create_time} · 浏览 ${p.view_count}",
-                        style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(8.dp))
-                    Text(p.content, style = MaterialTheme.typography.bodyLarge)
+                Column(verticalArrangement = Arrangement.spacedBy(Sp.xs)) {
+                    Text(
+                        p.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.palette.text,
+                    )
+                    Text(
+                        "${p.author_nickname ?: "匿名"} · ${p.create_time} · 浏览 ${p.view_count}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.palette.textFaint,
+                    )
+                    Spacer(Modifier.height(Sp.xs))
+                    Text(
+                        p.content,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.palette.text,
+                    )
                 }
-                HorizontalDivider()
-                Text("评论（${p.comments.size}）", style = MaterialTheme.typography.titleMedium)
+                HorizontalDivider(color = MaterialTheme.palette.border)
+                SectionTitle("评论（${p.comments.size}）")
                 p.comments.forEach { c ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(c.content, style = MaterialTheme.typography.bodyLarge)
-                            Spacer(Modifier.height(4.dp))
-                            Text("${c.author_nickname ?: "匿名"} · ${c.create_time}",
-                                style = MaterialTheme.typography.bodySmall)
+                    AppCard {
+                        Column(Modifier.padding(Sp.md)) {
+                            Text(
+                                c.content,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.palette.text,
+                            )
+                            Spacer(Modifier.height(Sp.xs))
+                            Text(
+                                "${c.author_nickname ?: "匿名"} · ${c.create_time}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.palette.textFaint,
+                            )
                         }
                     }
                 }
                 if (p.comments.isEmpty()) {
-                    Text("暂无评论，来抢沙发", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "暂无评论，来抢沙发",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.palette.textFaint,
+                    )
                 }
-                HorizontalDivider()
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                HorizontalDivider(color = MaterialTheme.palette.border)
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = comment, onValueChange = { comment = it },
                         placeholder = { Text("写下你的评论") },
                         modifier = Modifier.weight(1f),
                         maxLines = 2,
                     )
-                    Spacer(Modifier.height(0.dp))
-                    Button(
+                    Spacer(Modifier.padding(start = Sp.sm))
+                    PrimaryButton(
+                        text = "发送",
                         onClick = {
-                            if (comment.isBlank()) return@Button
+                            if (comment.isBlank()) return@PrimaryButton
                             vm.comment(postId, comment)
                             comment = ""
                         },
-                        modifier = Modifier.padding(start = 8.dp),
-                    ) { Text("发送") }
+                        modifier = Modifier.padding(start = Sp.sm),
+                    )
                 }
             }
         }

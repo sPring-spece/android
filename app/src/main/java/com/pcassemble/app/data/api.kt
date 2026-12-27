@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -73,6 +74,28 @@ interface ApiService {
     /** 用户验收装机工单（pending_accept → completed，后端记录实际交付时间） */
     @POST("work-orders/{id}/accept")
     suspend fun acceptWorkOrder(@Path("id") id: Int): WorkOrderOut
+
+    // ---------- 消息模块（用户 ↔ 技术员 双向消息） ----------
+
+    /** 我的会话列表（用户/技术员视角由 token scope 决定） */
+    @GET("conversations")
+    suspend fun conversations(): List<ConversationOut>
+
+    /** 发起会话（幂等：同一用户与技术员复用同一会话） */
+    @POST("conversations")
+    suspend fun createConversation(@Body body: ConversationCreateRequest): ConversationOut
+
+    /** 会话内的消息列表（按时间升序） */
+    @GET("conversations/{id}/messages")
+    suspend fun messages(@Path("id") id: Int): List<MessageOut>
+
+    /** 发送消息 */
+    @POST("conversations/{id}/messages")
+    suspend fun sendMessage(@Path("id") id: Int, @Body body: MessageRequest): MessageOut
+
+    /** 标记会话已读 */
+    @POST("conversations/{id}/read")
+    suspend fun markConversationRead(@Path("id") id: Int): Unit
 
     @GET("configs/recommend")
     suspend fun recommend(@Query("budget") budget: Double, @Query("use") use: String = "default"): RecommendResponse
@@ -145,9 +168,20 @@ object Network {
 
     val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-    /** Retrofit 要求 baseUrl 以 / 结尾，这里兜底规整，避免配置漏写斜杠导致启动崩溃 */
-    fun normalizeBaseUrl(url: String): String =
-        if (url.endsWith("/")) url else "$url/"
+    /**
+     * 规整后端地址，容错用户手输的常见错误：
+     * 1. 空格（如 `http:// 192.168.1.6`）——OkHttp 会直接抛 IllegalArgumentException
+     * 2. 漏写协议头（如 `192.168.1.6:8080/api/`）
+     * 3. 漏写结尾斜杠（Retrofit 要求 baseUrl 必须带 /）
+     */
+    fun normalizeBaseUrl(url: String): String {
+        val cleaned = url.filterNot { it.isWhitespace() }
+        val withScheme = if (cleaned.startsWith("http")) cleaned else "http://$cleaned"
+        return if (withScheme.endsWith("/")) withScheme else "$withScheme/"
+    }
+
+    /** 兜底地址：配置非法时使用，保证 App 至少能启动并进入设置页改地址 */
+    const val FALLBACK_BASE_URL = "http://127.0.0.1:8080/api/"
 
     /** 编译期默认后端地址（设置页未改过时使用） */
     fun currentBaseUrl(): String = BuildConfig.BASE_URL
@@ -183,7 +217,8 @@ object Network {
             .readTimeout(30, TimeUnit.SECONDS)
             .build()
         return Retrofit.Builder()
-            .baseUrl(normalizeBaseUrl(baseUrl))
+            // 配置非法（如 IP 打错）时退回兜底地址，保证 App 能启动进设置页，而不是启动即闪退
+            .baseUrl(normalizeBaseUrl(baseUrl).toHttpUrlOrNull()?.toString() ?: FALLBACK_BASE_URL)
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()

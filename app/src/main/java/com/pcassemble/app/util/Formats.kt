@@ -39,14 +39,7 @@ fun levelLabel(level: String): String = when (level) {
     else -> level
 }
 
-/** 价位段 → 展示色（LevelTag 用） */
-fun levelColor(level: String): Color = when (level) {
-    "entry" -> Color(0xFF78909C)
-    "mainstream" -> Color(0xFF00897B)
-    "high" -> Color(0xFF1565C0)
-    "flagship" -> Color(0xFFE65100)
-    else -> Color(0xFF78909C)
-}
+/** 价位段 → 展示色已收口到 ui/theme/Tokens.kt（levelColor） */
 
 /** 金额格式化：1234.5 -> 1,234.50 元 */
 fun money(price: Double): String = String.format("¥%,.2f", price)

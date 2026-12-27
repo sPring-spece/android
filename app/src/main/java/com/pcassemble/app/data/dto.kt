@@ -296,6 +296,40 @@ data class WorkOrderOut(
     val nodes: List<WorkOrderNodeOut> = emptyList(),
 )
 
+// ---------- 消息模块 ----------
+@Serializable
+data class ConversationOut(
+    val id: Int,
+    val user_id: Int,
+    val technician_id: Int,
+    val peer_name: String,
+    val work_order_id: Int? = null,
+    val last_message: String? = null,
+    val last_message_time: String? = null,
+    val unread_count: Int = 0,
+    val create_time: String? = null,
+)
+
+@Serializable
+data class MessageOut(
+    val id: Int,
+    val conversation_id: Int,
+    val sender_type: String,
+    val sender_id: Int,
+    val content: String,
+    val is_read: Int = 0,
+    val create_time: String? = null,
+)
+
+@Serializable
+data class ConversationCreateRequest(
+    val technician_id: Int,
+    val work_order_id: Int? = null,
+)
+
+@Serializable
+data class MessageRequest(val content: String)
+
 // ---------- 错误 ----------
 @Serializable
 data class ApiError(val detail: String? = null)

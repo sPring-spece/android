@@ -163,6 +163,20 @@ class Repository(
     /** 用户验收装机工单（装机完成后确认收货） */
     suspend fun acceptWorkOrder(id: Int): WorkOrderOut = api.acceptWorkOrder(id)
 
+    // ---------- 消息模块 ----------
+
+    suspend fun conversations(): List<ConversationOut> = api.conversations()
+
+    suspend fun createConversation(technicianId: Int, workOrderId: Int? = null): ConversationOut =
+        api.createConversation(ConversationCreateRequest(technicianId, workOrderId))
+
+    suspend fun messages(conversationId: Int): List<MessageOut> = api.messages(conversationId)
+
+    suspend fun sendMessage(conversationId: Int, content: String): MessageOut =
+        api.sendMessage(conversationId, MessageRequest(content))
+
+    suspend fun markConversationRead(conversationId: Int) = api.markConversationRead(conversationId)
+
     suspend fun shareConfig(name: String, level: String, description: String?, parts: List<ValidatePartIn>): ConfigOut =
         api.shareConfig(ConfigShareRequest(name, level, description, parts))
 
