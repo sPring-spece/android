@@ -160,14 +160,6 @@ fun Tag(text: String, color: Color = MaterialTheme.palette.brand, modifier: Modi
     }
 }
 
-/** 通用底部滑动入口（大按钮） */
-@Composable
-fun SlideButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Text(text)
-    }
-}
-
 /** 主按钮 */
 @Composable
 fun PrimaryButton(
