@@ -75,42 +75,46 @@ Composable(页面) ──collectAsState──> ViewModel(StateFlow) ──> Repo
 
 ## 四、UI 设计体系
 
-整体风格：**GitHub App 质感的低噪、严谨、克制视觉**（保留装机蓝作小面积强调），配合细分隔线与白卡，近实时工具型 App。
+整体风格：**科技浅色**（浅灰画布 + 白卡片 + 细描边 + 品牌蓝），深色模式随系统自动切换（同一套 token 两套取值）。
 
 | 层级 | 说明 |
 |------|------|
-| **设计令牌** `theme/Tokens.kt` | GitHub 式色板/圆角/间距语义令牌：`GH.bgCanvas=F2F4F7`、`GH.divider=E3E7EC`、灰色正文等；深色 `GHDark.surface=0D1117/card=161B22/border=30363D` |
-| **主题** `theme/Theme.kt` | light 浅灰底 + 白 surface + 细分隔；dark 用 GitHub 深灰系；主蓝 `#2563EB` 小面积强调，价格/致命统一为理性红 |
-| **容器语义** | 每屏整体由 theme 背景接管；浮层/顶栏用 `surface`；页面回退到“canvas”而非层层浮起。底栏与内容间加细分隔线 |
-| **我的（个人中心）** | GitHub 个人页质感：白 surface 资料头 + 圆初始头像 + 分组行式菜单（图标/标题/右 chevron + 细分隔），登出为红字 |
-| **首页** | 极简白 identifier 头（标题+副标+分割），再接 DIY/预算配机入口 + 大幅图片方案卡（保留业务入口的 visual affordance） |
-| **共享组件** | `EmptyState`/`LoadingBox`/`AppAsyncImage`(占位)/`NavEntryCard`/`SectionTitle`/`PriceText`/`LevelTag` |
-| **登录/注册** | 品牌标题 + slogan；DIY 页面保留槽位徽标/品牌筛选/功耗/完整参数入口 + 兼容状态卡 |
+| **设计令牌** `theme/Tokens.kt` | `AppPalette` 语义色（canvas/surface/surfaceAlt/border/text/textMuted/textFaint/brand/brandSoft/price/success/warning/danger/onBrand/imageScrim/onImage），浅色 `LightPalette` + 深色 `DarkPalette`；间距 `Sp.*`、圆角 `Rad.*`；辅助 `partTypeColor` / `levelColor` / `orderStatusColor` / `workOrderStatusColor` |
+| **主题** `theme/Theme.kt` | `lightColorScheme` / `darkColorScheme` 由 token 派生；统一 Shapes（10/14/18）与 Typography；通过 `LocalAppPalette` 下发，页面用 `MaterialTheme.palette.xxx` 取色 |
+| **共享组件** `components/Ui.kt` | `AppTopBar` 统一顶栏、`AppCard` 细描边卡片、`SectionTitle`、`PriceText`、`LevelTag`、`StatusPill` 状态胶囊、`Tag`、`Chip` 筛选 chip、`PrimaryButton`、`SecondaryButton`、`EmptyState`、`LoadingBox`、`Skeleton` 骨架屏、`NavEntryCard`；`AppAsyncImage` 占位/错误态 |
+| **底部导航** | 4 tab：**首页 / 配机 / 社区 / 我的**（`MainScreen`，`rememberSaveable` 保持选中） |
+| **首页** | 品牌头 + 价位段 `Chip` 筛选 + 官方方案卡片流（大图/标题/价格/件数·销量/档位）+ `Skeleton` 加载 |
+| **配机 tab** | `BuildHubScreen`（`build_hub`）：DIY 组装 + 智能配机 两个入口 + 当前草稿摘要（`BuilderSession`） |
+| **我的** | 头像 + 昵称资料区 + 分组菜单（装机与配置 / 服务与账号）+ 退出登录 |
 
-> 自 2026-09 起以 “贴近真实 App（GitHub App QSL 质感）”为目标进行视觉与信息架构对齐；功能与后端不变。
+> 自 2026-12 起完成 21 页 UI 全面重设计（设计令牌/主题/组件库 + 4 tab 信息架构）；功能与后端未变。
 
 ### 页面清单
 
 | 页面 | 路由 | 功能 |
 |------|------|------|
+| 手势密码锁屏 | `pin_lock` | 6 位数字 PIN（`PinStore` 本地 SHA-256 加盐），连错 5 次锁定 |
 | 登录/注册 | `auth` | JWT 登录、注册即登录 |
-| 主界面 | `main` | 底部导航（首页 / 社区 / 我的） |
-| 首页 | 内嵌 | 品牌渐变头部 + DIY/预算配机**渐变大入口卡** + 官方方案**大幅图片卡片**（价位段筛选） |
-| 方案详情 | `config/{id}` | 整机图 + 配件清单（**含配件图**）、收藏、克隆、按此方案选配 |
+| 主界面 | `main` | 底部导航（首页 / 配机 / 社区 / 我的） |
+| 首页 | 内嵌 | 品牌头 + 价位段筛选 + 官方方案卡片流 |
+| 配机中心 | `build_hub` | DIY 组装 / 智能配机入口 + 当前草稿摘要 |
+| 方案详情 | `config/{id}` | 头图 + 配件清单（**含配件图**）、收藏、克隆、按此方案选配 |
 | **选配器** | `builder` | ★ 8 类配件选择/替换（**候选列表与已选槽位显示真实配件图 + 功耗**），底部抽屉**按品牌筛选** chip，实时调 `/validate` 显示总价/功耗/兼容性问题，**兼容异常可点「查看兼容替代」并一键替换** |
 | **配件参数** | `part_params/{id}` | ★ 展示 **specs_full 完整中文参数** + **库存/官方质保/市场参考价**（门店零售字段） |
 | 确认订单 | `order_confirm` | 收货信息 + 配件清单 + 提交 |
-| 订单列表 | `order_list` | 我的订单 |
+| 订单列表 | `order_list` | 我的订单（状态胶囊） |
 | 订单详情 | `order/{id}` | 状态时间线 + 支付/取消/确认收货 |
-| **装机进度** | `work_orders` | ★ 我的装机工单：状态标签 + 进度节点时间线（出库核对/组装/软件预装/成品检测）+ 技术员实拍留痕；**待验收时显示「确认验收」按钮**（写实际交付时间） |
+| **装机进度** | `work_orders` | ★ 我的装机工单：状态胶囊 + 进度节点时间线（出库核对/组装/软件预装/成品检测）+ 技术员实拍留痕；**待验收时显示「确认验收」按钮**（写实际交付时间） |
 | 社区 | 内嵌 | 帖子列表 + 搜索 |
 | 帖子详情 | `post/{id}` | 内容 + 评论 + 发评论 |
 | 发帖 | `new_post` | 标题 + 内容 |
 | 预算配机 | `recommend` | ★ 输入预算 + **用途（均衡/办公/游戏/设计）→ 智能配机**，展示总价同时下方呈现**方案说明**与每件配件的**选型理由**，可一键进选配器微调 |
-| 我的 | 内嵌 | **品牌渐变用户卡** + 收藏/咨询/订单/配机入口 + 服务器设置 + 退出 |
+| 我的 | 内嵌 | 资料区 + 分组菜单（订单/工单/消息/收藏/咨询/服务器设置）+ 退出 |
+| **我的消息** | `conversations` | 会话列表 + 未读 `Badge`（用户 ↔ 技术员） |
+| **对话** | `chat/{id}` | 双向文本消息气泡 + 发送 |
 | 收藏 | `favorites` | 收藏的配置单 |
 | 咨询 | `consult` | 提交咨询 + 历史回复 |
-| **服务器设置** | `settings` | ★ 修改后端地址（IP 变了不用重装）+ 测试连接 + 持久化 |
+| **服务器设置** | `settings` | ★ 修改后端地址（IP 变了不用重装）+ 测试连接 + 持久化；手势密码开关 |
 
 ---
 
